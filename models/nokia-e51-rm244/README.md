@@ -1,25 +1,17 @@
-# Nokia N95 8GB (RM-320)
+# Nokia E51 (RM-244)
 
-The first qembian device: S60 3rd Edition FP1, Symbian 9.2, firmware 35.0.001 (global, with WLAN).
-Profile: [device.toml](model.toml), keys: [keymap.toml](keymap.toml). Variant without WLAN (China):
-[../nokia-n95-8gb-rm321](../nokia-n95-8gb-rm321).
+Draft device profile for the Nokia E51, S60 3rd Edition FP1 on Symbian 9.2, firmware 410.34.001.
+It started as a copy of the N95 8GB FP1 profile and is being turned into a real E51: the parts that
+are known to be its own today are the personality (`sym92l91`), the display (native landscape panel,
+1280-byte lines, 25 caps words, 90 degrees accepted because `Wsini.ini` declares a second 320x240
+screen at 90), the board RAM (128 MB, 168 MB with the unpaged core), and the drive map.
 
-## Status (2026-11-06): level L5-gl (docs/adding-a-device.md)
+Status is **L1**: boots to the start-up splash, the sydb agent comes up and a SISX installs, but the
+phone does not reach Active Standby. The bring-up log, what was fixed to get this far and the open
+faults are in [docs/devices/nokia-e51-rm244/bring-up.md](../../docs/devices/nokia-e51-rm244/bring-up.md).
 
-Boots to Active Standby (Offline profile, no SIM), UI usable, telephony offline, GLES on the host GPU
-(sygl + syborg-gl), audio through the DSP stand-in (startup jingle, game PCM at its real format),
-RomPatcher+ (9.2 kernel drivers), Switch off. Smoke baseline: `tests/device-smoke.sh`:
+Notes:
 
-| run | idle | Carousel (Multimedia key) | Switch off |
-|---|---|---|---|
-| 1 | 14.3 s | in front, no panic, host GL | session ended |
-| 2 | 14.3 s | ok | ok |
-| 3 | 14.1 s | ok | ok |
-| soft GL | 14.1 s | ok (software rasteriser) | ok |
-
-## Open
-
-Keyguard emergency-number check (CALL 0x28); Carousel landscape under strict EGL (WSEGL rotation path);
-camera, slide and accelerometer stand-ins; networking (packet data) and modern TLS
-(docs/research/tls-modern.md); Carousel's boot-instance race (USER-EXEC 3 on some boots).
-Device-specific hacks are listed in docs/hacks.md (to move here as the refactor proceeds).
+- `[status] level` and `open` in [model.toml](model.toml) are the source of truth for how far it is.
+- Everything else (stand-in list, keys, modem replies) is inherited from the N95 profile until it is
+  checked against this phone; do not treat it as verified for the E51.

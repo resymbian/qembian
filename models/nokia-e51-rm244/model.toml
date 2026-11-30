@@ -283,6 +283,6 @@ orientation_key = "media-slide"            # Landscape button = the media slide 
 startup = { category = 0x101F8766, state = 0x41, ui_phase = 0x4 }
 
 [status]
-level = "L5-gl"                            # boots to idle, UI usable, telephony offline, GL on host; audio partial; no connectivity
-updated = "2026-11-06"
-open = ["keyguard emergency-number check (CALL 0x28)", "game audio rate", "Carousel landscape under strict EGL", "camera stand-in", "slide/accelerometer stand-ins", "networking"]
+level = "L1"                            # boots to idle, UI usable, telephony offline, GL on host; audio partial; no connectivity
+updated = "2026-11-30"
+open = ["EikSrvs EikAppUiServerThread fault at 13.9 s (Far 0x4f8)", "MmfAudioServer MdaifApi Panic 2", "no Active Standby", "keypad.dll and services.ldd stand-ins", "accelerometer stand-in", "lcd HAL for the E51 panel", "networking"]
