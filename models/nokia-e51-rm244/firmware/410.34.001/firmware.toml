@@ -1,0 +1,24 @@
+# Draft firmware entry for the Nokia E51 (RM-244) 410.34.001, derived from the
+# N95 8GB FP1 profile. Used only to inventory the flash files with qembian.
+[firmware]
+version = "410.34.001"
+store = "RM-244/410.34.001"
+obtain = "Flash files of an RM-244 phone (rm244_*_prd.c00, .v06, .01U)."
+
+[[firmware.files]]
+role = "core"
+glob = "rm244_*_prd.c00"
+
+[[firmware.files]]
+role = "rofx"
+glob = "rm244_*_prd.v06"
+optional = true
+
+[[firmware.files]]
+role = "uda"
+glob = "rm244_*.01U"
+drive = "C"
+optional = true
+
+[firmware.rom]
+user_window_start = 0x80320000

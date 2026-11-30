@@ -38,6 +38,14 @@ LIBGCC="$("$GCC-g++" -march=armv5t -mfloat-abi=soft -print-libgcc-file-name)"
 # the SDK's libraries plus the ones we make (sishelper)
 LIBS="$OBJ/lib"
 rm -rf "$LIBS"; mkdir -p "$LIBS"; ln -s "$LIBDIR"/* "$LIBS/"
+# elf2e32_next opens <IMPORT NAME>{000a0000}.dso and the SDK installer writes some library names
+# lowercased; on a case-sensitive host that lookup fails. Add an uppercase alias for every library.
+for lib in "$LIBS"/*; do
+  n=$(basename "$lib")
+  case "$n" in *"{"*) ;; *) continue ;; esac
+  up=$(printf '%s' "${n%%\{*}" | tr '[:lower:]' '[:upper:]'){${n#*\{}
+  [ -e "$LIBS/$up" ] || ln -s "$lib" "$LIBS/$up"
+done
 
 build() {   # name uid3[:sid] caps dsos...
   local name=$1 uid=${2%%:*} sid=${2#*:} caps=$3; shift 3

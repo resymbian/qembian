@@ -45,6 +45,8 @@ static TInt PitchTurned = 0;			// d_display.pitch_turned: the stride while the p
 static TUint PanelRows = 240;			// d_display.rows
 static TBool PartialCtls = ETrue;		// d_display.partial: controls 3..5 are the partial display mode
 static TBool PanelCopy = EFalse;		// d_display.panel: the panel shows what ctl 8/9 posted (see PanelUpdate)
+static TBool Rot90 = EFalse;			// d_display.rot90: a landscape panel that also accepts 90 degrees
+										// (the E51's second wsini screen is 320x240 at 90)
 static TInt PanelUpdate(TInt aX, TInt aY, TInt aW, TInt aH);
 static void ReadDisplayConfig()
 	{
@@ -71,6 +73,7 @@ static void ReadDisplayConfig()
 	// TV-out behaviour plugin uses control 3 for something else (args 1,0,1,1; it panics on an error)
 	PartialCtls = BoardConfigInt("d_display.partial", 1) != 0;
 	PanelCopy = BoardConfigInt("d_display.panel", 0) != 0;
+	Rot90 = BoardConfigInt("d_display.rot90", 0) != 0;
 	Kern::Printf("SYBSTUB: DisplayDriver %s panel, %d caps words, stride %d, %d panel rows",
 				 NativeLandscape ? "landscape" : "portrait", CapsWords, FbPitch, PanelRows);
 	}
@@ -927,6 +930,8 @@ public:
 			KCaps[8] = PanelRows;
 			if (!NativeLandscape)
 				KCaps[9] = KCaps[10] = KCaps[11] = 1;
+			else if (Rot90)
+				KCaps[9] = 1;		// a landscape panel whose wsini also asks for 90 degrees
 			VsyncDfc.SetDfcQ(Kern::DfcQue0());
 			TInt r = Interrupt::Bind(EIntFb, VsyncIsr, NULL);
 			if (r == KErrNone)
