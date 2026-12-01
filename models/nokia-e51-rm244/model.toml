@@ -41,12 +41,17 @@ ram_mb_real = 128                          # the phone's own RAM, for the record
 [board.display]
 width = 240                                # UI size (wsini.ini; -global syborg-fb.width/height, dtb framebuffer:width/height)
 height = 320
-native_orientation = "landscape"           # panel is 320x240, rotated by the display controller (H-lcd-native-landscape)
-line_pitch = 1280                          # bytes per line at every rotation, as on the device (patch qemu-baseport 0013)
+native_orientation = "portrait"            # SCR_WIDTH1/HEIGHT1/ROTATION1 = 240x320 at 0: the panel is upright in the portrait UI [V wsini]
+line_pitch = 960                           # 240 x 4: lcd_portrait's stride, d_display ctl 31
+line_pitch_turned = 1280                   # the 320x240 mode 2 (SCR_ROTATION2 90) draws 1280-byte lines
+panel_rows = 320
+caps_words = 25                            # r_display's caps block (was measured at 25 words on the 410.34.001 r_display.dll)
 touch = false                              # S60 3rd: -global syborg-pointer.input=off
 
 [board.audio]
-dsp = "ehwa"                               # DSP bridge stand-in feeds it (H-dspbridge)
+dsp = "rapido"                             # RAPIDO DSP model: aamdaifdriver + the ISC peer's F3 replies (the E51 core carries AAMdaifDriver.ldd/eapdsp.dll, not ehwa) [V core-files.txt]
+ring_units = 16                            # DSP ring per stream (docs/devices/nokia-n8-rm596/rapido-audio.md)
+streams = "48000/2/24/240,48000/1/24,16000/1/24"   # stream type -> PCM format; same as the E71 (9.2, eapdsp) [I]
 
 [board.gl]
 device = "syborg-gl"                       # 0xc000f000, host EGL/GLES 2 backend (H-gles-host)
@@ -98,7 +103,7 @@ leds = ["keypad-backlight", "display-backlight"]   # SALightsService targets (H-
 memory_card = false                        # 8 GB mass memory; E: is modelled as a card anyway
 mass_memory_gb = 8
 tv_out = true                              # d_display TV-out controls return 0 (not modelled)
-dsp = "ti-dsp-bridge"                      # TI DSP/BIOS bridge (ehwa/ehwaomap)
+dsp = "rapido"                             # audio DSP in the RAPIDO baseband [V: aamdaif.dll, eapdsp.dll, F3 ISI]
 gpu = "powervr-mbx"                        # replaced by sygl (H-gles-trampolines)
 
 # ---------------------------------------------------------------------------------------------
@@ -109,8 +114,8 @@ place = "after-firmware"                   # the firmware's kernel-side and user
 patchsets = ["platform", "sym92", "policy"]   # see docs/devices.md §4.2 for the split of patches/kernelhwsrv
 missing_drivers = ["keypad.dll", "accelerometerldd.ldd", "accelerometerpdd.pdd", "services.ldd", "omaplcd.ldd"]   # firmware kernel-side files with no stand-in (documented gaps)
 
-[kernel.lcd]                               # macros of the LCD HAL extension (src/standins/lcd/lcd_n95.mmp)
-target = "lcd_n95"
+[kernel.lcd]                               # macros of the LCD HAL extension (src/standins/lcd/lcd_portrait.mmp)
+target = "lcd_portrait"
 
 # Kernel-side stand-ins composed into the ROM below the user-side window (generated bld.inf,
 # scripts/build-standins.sh). Order matters: rombuild lays files out in obey order.
@@ -162,7 +167,7 @@ name = "d_display"
 kind = "ldd"
 family = "nokia-omap2"
 role = "DisplayDriver: caps, rotation, partial mode, DSB, vsync wait 0x7f01, sygl command stream 0x7f10/11"
-config = { panel = 1, caps = 25, rot90 = 1 }   # 25 caps words and 90 degrees supported: the E51 wsini declares a second 320x240 screen at 90 (measured on the 410.34.001 Wsini.ini)
+config = { panel = 1 }                     # the panel shows only what ctl 9/8 posted, as the real driver (H-lcd-alwayson is N95-only)
 
 [[standins]]
 name = "secldd"
@@ -171,16 +176,10 @@ family = "nokia-bb5"
 role = "SecEnv: identity transform + stub device certificate (H-secenv-cert)"
 
 [[standins]]
-name = "ehwa"
+name = "aamdaifdriver"
 kind = "ldd"
-family = "nokia-omap2"
-role = "TI DSP bridge LDD (H-dspbridge): playback nodes to syborg-audio"
-
-[[standins]]
-name = "ehwaomap"
-kind = "pdd"
-family = "nokia-omap2"
-role = "TI DSP bridge PDD"
+family = "nokia-rapido"
+role = "MdaifDriver (RAPIDO audio): start-up controls 5/2/10/7/6, silent (docs/devices/nokia-5730-rm465/rapido-audio.md)"
 
 [[standins]]
 name = "dvfs_interface"
@@ -283,6 +282,6 @@ orientation_key = "media-slide"            # Landscape button = the media slide 
 startup = { category = 0x101F8766, state = 0x41, ui_phase = 0x4 }
 
 [status]
-level = "L1"                            # boots to idle, UI usable, telephony offline, GL on host; audio partial; no connectivity
-updated = "2026-11-30"
-open = ["EikSrvs EikAppUiServerThread fault at 13.9 s (Far 0x4f8)", "MmfAudioServer MdaifApi Panic 2", "no Active Standby", "keypad.dll and services.ldd stand-ins", "accelerometer stand-in", "lcd HAL for the E51 panel", "networking"]
+level = "L1"                            # Active Standby reached, UI usable, SISX/MIDlet installs, NotiHelper notifications verified; no packet data
+updated = "2026-12-01"
+open = ["L2: switch off (power path) and keyguard", "keypad.dll and services.ldd stand-ins", "accelerometer stand-in", "r_display caps count to check (25 words used)", "networking", "background reconnect untested without a data connection"]
