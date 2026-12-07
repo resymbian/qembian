@@ -11,3 +11,4 @@
  	TInt r2 = DPlatChunkHw::New(iSecureChunk,iSecurevRamPhys,vSize,EMapAttrUserRw|EMapAttrBufferedC);
  
  	NKern::ThreadLeaveCS();
+

@@ -74,6 +74,14 @@ model = "nokia-n95-8gb-rm320"
 status = "supported"
 
 [[types]]
+code = "RM-244"
+name = "E51"
+platform = "s60-3.1"
+soc = "omap2420"
+model = "nokia-e51-rm244"
+status = "profile-draft"                     # diagnostic draft, not boot-verified
+
+[[types]]
 code = "RM-321"
 name = "N95 8GB (China)"
 platform = "s60-3.1"

@@ -11,7 +11,12 @@
 #      S60SDK (host path of the S60 SDK's Epoc32, mounted read-only at the same path; never in the image)
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-ENGINE="${ENGINE:-podman}"
+if command -v podman >/dev/null 2>&1; then
+  DEFAULT_ENGINE="podman"
+else
+  DEFAULT_ENGINE="docker"
+fi
+ENGINE="${ENGINE:-$DEFAULT_ENGINE}"
 KIND="${CONTAINER:-legacy}"
 userns=(); [ "$ENGINE" = podman ] && userns=(--userns=keep-id)
 [ "$ENGINE" = docker ] && userns=(--user "$(id -u):$(id -g)")
@@ -26,9 +31,10 @@ case "$KIND" in
     IMAGE="${IMAGE:-localhost/qembian-legacy:squeeze-i386}"
     if ! have_image "$IMAGE"; then
       echo ">> building container image $IMAGE" >&2
-      "$ENGINE" build --arch 386 -t "$IMAGE" -f "$ROOT/container/Containerfile" "$ROOT/container" >&2
+      # `--arch` is gone from recent docker CLIs; --platform works for both engines.
+      "$ENGINE" build --platform linux/386 -t "$IMAGE" -f "$ROOT/container/Containerfile" "$ROOT/container" >&2
     fi
-    exec "$ENGINE" run --rm "${tty_flags[@]}" "${userns[@]}" --arch 386 \
+    exec "$ENGINE" run --rm "${tty_flags[@]}" "${userns[@]}" --platform linux/386 \
       -v "$ROOT:/work:z" -w /work \
       -e HOME=/work/build/home -e SYBORG_IN_CONTAINER=1 \
       ${CONTAINER_ARGS:-} \

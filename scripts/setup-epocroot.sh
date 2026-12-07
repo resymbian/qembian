@@ -87,6 +87,8 @@ sync_src external/oss.FCL.sf.os.graphics/graphicshwdrivers/surfacemgr "$E/sf/os/
 
 # Local source patches (*.patch, applied once, -p1 relative to the package root). Several patch
 # directories may feed one package; their patches are applied in file-name order across them.
+PY=$(command -v python3 || command -v python2.6 || command -v python)
+
 apply_patches() {  # pkgdir patchdir...
   local pkg="$1"; shift
   local stamp="$pkg/.patches-applied"
@@ -94,7 +96,13 @@ apply_patches() {  # pkgdir patchdir...
   for p in $(for d in "$@"; do ls "$d"/*.patch 2>/dev/null; done | awk -F/ '{print $NF "\t" $0}' | sort | cut -f2); do
     grep -qxF "$(basename "$p")" "$stamp" 2>/dev/null && continue
     echo ">> patch $(basename "$p")"
-    patch -d "$pkg" -p1 --forward < "$p"
+    # Patches are stored with whatever endings their author's tree had (some
+    # Symbian sources are CRLF) and GNU patch refuses a hunk whose endings
+    # differ from the file's. Normalize the patch to the target files first,
+    # then apply it byte for byte.
+    local norm; norm=$(mktemp)
+    PATCH_PKG="$pkg" "$PY" /work/tools/patch_eol.py < "$p" > "$norm"
+    patch -d "$pkg" -p1 --forward --binary < "$norm" && rm -f "$norm"
     basename "$p" >> "$stamp"
   done
 }

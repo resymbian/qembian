@@ -86,6 +86,18 @@ class AgentError(Exception):
     pass
 
 
+class NoAgent:
+    """Stands in for AgentLink when SYDB_NO_AGENT=1: serial1 is left free for another server
+    (sydb's UART transport, tools outside this tree; see sydb/docs/protocol.md)."""
+    hello = None
+
+    def connected(self):
+        return False
+
+    def call(self, *a, **k):
+        raise AgentError('agent link disabled for this session (SYDB_NO_AGENT=1)')
+
+
 class AgentLink:
     """serial1 connection to devagent.exe; one request at a time, events queued."""
 
@@ -281,7 +293,21 @@ class Session:
         if self.gui:
             cmd.append('--gui')
         cmd.append(os.path.abspath(self.rom))
-        cmd += ['-serial', 'unix:%s,server=on,wait=off' % os.path.join(sd, 'agent.sock'),
+        if os.environ.get('SYDB_SERIAL_PTY'):
+            # test aid: a pty instead of a unix socket for serial1 (sydb's UART transport). The
+            # socket chardev stops reading once syborg's 16-byte FIFO fills and does not refill
+            # on accept_input, so a JSON stream over it stalls; a pty does not.
+            pty = os.path.join(sd, 'agent.pty')
+            try:
+                os.unlink(pty)
+            except FileNotFoundError:
+                pass
+            serial = ['-chardev', 'pty,id=sydbser,path=%s' % pty, '-serial', 'chardev:sydbser']
+        else:
+            serial = ['-serial', 'unix:%s,server=on,wait=off' % os.path.join(sd, 'agent.sock')]
+        if os.environ.get('SYDB_SERIAL_FIFO64'):
+            serial += ['-global', 'syborg-serial.fifo-size=64']
+        cmd += serial + [
                 '-gdb', 'tcp:127.0.0.1:%d' % self.gdb_port,
                 '-audiodev', self.audiodev(), '-machine', 'audiodev=snd0',
                 '-object', 'memory-backend-file,id=ram0,size=%dM,share=on,mem-path=%s'
@@ -312,7 +338,8 @@ class Session:
                                      preexec_fn=_die_with_parent if threading.current_thread() is threading.main_thread() else None)
         self.t0 = time.time()
         threading.Thread(target=self._pump, daemon=True).start()
-        self.agent = AgentLink(self, os.path.join(sd, 'agent.sock'))
+        self.agent = (NoAgent() if os.environ.get('SYDB_NO_AGENT')
+                      else AgentLink(self, os.path.join(sd, 'agent.sock')))
         self.event('session.start', rom=self.rom, restored=self.restore)
 
     def _pump(self):

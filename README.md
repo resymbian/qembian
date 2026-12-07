@@ -1,4 +1,8 @@
-# qembian
+# qembian (Resymbian adaptation)
+
+> **Credit:** This repository is a fork/adaptation of the original **[emgfc/qembian](https://github.com/emgfc/qembian)** project, adapted for the **Resymbian** workspace with Nokia E51 (`RM-244`, S60 3rd FP1) fixes and tooling.
+>
+> **Firmware notice:** No Nokia ROM/firmware binaries are included in this repository (`roms/`, `downloads/`, `build/` are gitignored). For the Nokia E51 (`RM-244`, SW `410.34.001`, ROFS2 `06`, UDA `rm244_41034001.01U`), obtain the official flash files separately (for example from Nokia firmware archives on Archive.org) and import them into `roms/` using `tools/fw/store.py`.
 
 qembian runs the original user side of Nokia S60 and Sony Ericsson UIQ 3 phones (Symbian 9.x) on an
 open-source EKA2 kernel inside QEMU, and older Symbian phones (6.1-7.0s, the EKA1 kernel: N-Gage QD, 7650,
